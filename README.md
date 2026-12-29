@@ -1,37 +1,49 @@
-# ⚔️ 1789：巴黎生存指南 (Paris Survival Guide)
+# 1789：巴黎生存指南（1789: Paris Survival Guide）
 
-> **专为马来西亚华文独中《初一历史》课程设计！让法国大革命的历史在你的屏幕上重现。**
+法国大革命网页历史游戏，配合马来西亚华文独中教科书——初中历史第二册"法国大革命"（初二）。
 
-## 🎮 [👉 点击这里：立即在线试玩！](https://chewyenhan.github.io/-/)
-*(无需下载，直接在浏览器中开启历史之旅)*
+- 网址：https://chewyenhan.github.io/-/
+- 不连 AI 的版本（学生自己操作时用）：https://chewyenhan.github.io/-/?ai=off
+- 版本：v2.0.0（2026-12-29），修改记录见 [CHANGELOG.md](CHANGELOG.md)
 
-![Cover Image](imgs/scene-versailles.png)
+![攻陷巴士底狱（教学示意图）](assets/bg/bastille.jpg)
 
-## 🎓 教学适配：马来西亚独中初一历史
-本项目紧扣**马来西亚华文独立中学初一历史**教材中关于“法国大革命”的考点，通过沉浸式的角色扮演，让学生深入理解：
-- **三级会议**的冲突背景
-- **路易十六**的决策困境
-- **巴士底狱**爆发的必然性
-- 自由、平等、博爱的革命精神
+## 玩法
 
-## ✨ 核心特色
-- **🎭 身份模拟**：扮演律师、商人或鞋匠，感受不同阶层的挣扎与梦想。
-- **🤖 智能对话**：集成 **Gemini AI**，与国王路易十六进行实时博弈，你的谈吐将直接影响革命的走向。
-- **📜 史诗叙事**：涵盖三级会议、网球场宣誓、巴士底狱风云等重大历史时刻。
-- **👥 多人同屏**：支持本地多名玩家轮流操作，共同见证历史轮回。
-- **🎵 沉浸体验**：精美的动态视觉效果 + 鼓点/语音环境音效。
+学生扮演第三等级的鞋匠、工场主或青年律师，经历三级会议、网球场宣誓、攻陷巴士底狱和《人权宣言》，中途有三次机会说服路易十六。
 
-## ✍️ 关于制作者
-- **作者**：朱彦翰
-- **学校**：华联中学 (Hua Lian High School, Malaysia)
-- **愿景**：通过游戏化学习 (Gamified Learning)，让历史课本里的文字“活”起来。
+- **星星只来自 8 个课文任务**，每题最多 3 颗，共 24 颗。
+- **个人选择不计分**，只决定三种人物结局之一；每个结局都附真实人物。
+- **与国王对话是模拟情节**，不计分；结束后并列真实历史。可以由 AI 扮演国王，也可以用预设台词。
+- 适合个人、二人一组、全班投影，或最多 6 组轮流使用一台电脑。
 
-## 🛠️ 技术架构
-- **Frontend**: 纯前端架构 (HTML5, CSS3, Vanilla JavaScript)
-- **AI Engine**: Google Gemini API（通过 Cloudflare Worker 代理，Key 已内置）
-- **Deployment**: GitHub Pages 静态部署
+## 教师资料
 
-## 🚀 快速开始
-学生打开 👉 **[https://chewyenhan.github.io/-/](https://chewyenhan.github.io/-/)** 即玩，无需下载，无需输入 API Key。AI 对话功能自动可用。
+配套教学资源在 [docs/dongzong/](docs/dongzong/)，可打印的 Word 版在 [docs/dongzong/word/](docs/dongzong/word/)：
 
-*由 Antigravity 协助优化与构建。致敬那个追求自由、平等、博爱的时代。*
+| 文件 | 内容 |
+|---|---|
+| 01_作品设计大纲 | 设计理念、章节与结局 |
+| 02_考纲与教材对照 | 每章对应考纲 JY06 节点和课本短句 |
+| 03_完整教案 | 两节课教案，每节 35 分钟 |
+| 03c_教学活动设计表（董总格式） | 按董总《教学活动设计表》栏目填写的同一份教案 |
+| 04／04b 学习单 | 课前课后小测、出场条、游戏记录、作业及答案 |
+| 05_教师操作说明 | 开启方法、三种课堂用法、常见问题 |
+| 06_史实与图像审校表 | 旧版勘误、史实出处、图像审校 |
+| 07_课堂试用与回馈 | 试教记录 |
+| 08_AI安全及第三方服务说明 | AI 的年龄限制、送出的资料和防护 |
+| 09_版本变更与授权说明 | 版本与授权 |
+
+## 技术
+
+- 纯 HTML／CSS／JavaScript，无需建构。剧情 `js/story.js`，判分 `js/scoring.js`，国王 `js/king.js`。
+- 本机试玩：`node scripts/dev-server.mjs`，再打开 http://localhost:8789 。
+- 测试：`node --test`
+- AI 代理：`worker.js`（Cloudflare Worker `paris-ai`），部署用 `npx wrangler deploy`；密钥 `GEMINI_API_KEY` 只存在 Cloudflare。
+- 改了台词后重做配音：见 `scripts/gen_voices.py` 开头的说明。
+
+## 素材与授权
+
+素材来源见 [assets/CREDITS.md](assets/CREDITS.md)，授权见 `docs/dongzong/09_版本变更与授权说明.md`。
+
+© 2026 华联中学 · Hua Lian High School · CHEW YEN HAN 制作
