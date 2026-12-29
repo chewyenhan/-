@@ -16,6 +16,7 @@ const Game = {
   // ---------- 主页 ----------
   home() {
     this.run++;
+    Classroom.set(false);
     Sound.stopVoice();
     UI.closeCard(); this.hideTalk(); $('hud').classList.add('hidden');
     UI.bg('title');
@@ -25,8 +26,9 @@ const Game = {
       h('h1', {}, '1789', h('span', {}, '巴黎生存指南')),
       h('p', { class: 'q' }, '法国人为什么要推翻旧制度？革命留下了什么？'),
       h('div', { class: 'home-btns' },
-        old && h('button', { class: 'btn', type: 'button', onclick: () => { this.save = old; if (old.mode === 'groups') this.groups(); else if (old.groups[0].done) this.ending(); else this.play(); } }, '⏯ 继续上次'),
+        old && h('button', { class: 'btn', type: 'button', onclick: () => { this.save = old; if (old.mode === 'groups') this.groups(); else if (old.groups[0].done) this.ending(); else this.play(); } }, old.mode === 'class' ? '⏯ 继续上次（全班投影）' : '⏯ 继续上次'),
         h('button', { class: old ? 'btn ghost' : 'btn', type: 'button', onclick: () => this.confirmNew(old, () => { this.save = { version: 2, mode: 'solo', cur: 0, groups: [this.fresh('')] }; this.play(); }) }, '▶ 开始（个人／二人一组）'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => this.confirmNew(old, () => this.setupClass()) }, '📽 全班投影（老师操作）'),
         h('button', { class: 'btn ghost', type: 'button', onclick: () => this.confirmNew(old, () => this.setupGroups()) }, '👥 多组轮流（共用一台）'),
         h('button', { class: 'btn ghost', type: 'button', onclick: () => this.help() }, '📖 玩法说明')),
       h('p', { class: 'foot' }, `初二历史 · 法国大革命　${VERSION}（2026-12-29）`, h('br'), '© 2026 华联中学 · CHEW YEN HAN 制作')));
@@ -52,10 +54,23 @@ const Game = {
           h('li', {}, '进度自动存在这台设备。'))),
         h('div', {}, h('h3', {}, '三种用法'), h('ul', {},
           h('li', {}, h('b', {}, '个人／二人一组：'), '约25分钟。两人轮流读和选，任务先讨论再作答。'),
-          h('li', {}, h('b', {}, '多组轮流：'), '最多6组共用一台，每组进度分开保存。'),
-          h('li', {}, h('b', {}, '全班投影：'), '老师操作，全班举手表决；与国王对话时，请三位同学各说一次。')))),
+          h('li', {}, h('b', {}, '全班投影：'), '老师操作，字体放大。选择由全班举手计票，任务有讨论倒计时，见国王时请三位同学各说一次。'),
+          h('li', {}, h('b', {}, '多组轮流：'), '最多6组共用一台，每组进度分开保存。')))),
       h('p', { class: 'src' }, King.AI_ON ? '与国王对话时，你写的句子会经本游戏的服务器传给 Google Gemini 产生回答，本游戏不保存。请不要写个人资料。没有网络时会改用预设台词。老师若不想连 AI，在网址后加 ?ai=off。' : '现在是「不连 AI」模式：国王由预设台词回应，学生写的句子不会传出去。'),
       h('button', { class: 'btn', type: 'button', onclick: () => UI.closeCard() }, inGame ? '回到游戏' : '知道了'));
+  },
+
+  // ---------- 全班投影 ----------
+  setupClass() {
+    UI.card(h('h2', {}, '📽 全班投影', h('small', {}, '老师操作一台电脑')),
+      h('ul', { class: 'rules' },
+        h('li', {}, h('b', {}, '选身份、做选择：'), '老师念选项，全班举手。填上票数，或直接点最多人选的一项。'),
+        h('li', {}, h('b', {}, '课文任务：'), '先按倒计时讨论，再举手或抽问，由老师点答案。'),
+        h('li', {}, h('b', {}, '面见国王：'), '请三位同学各说一次，老师代为输入。'),
+        h('li', {}, h('b', {}, '一节课做不完：'), '随时可以停。进度存在这台电脑，下一节按「继续上次」。')),
+      h('div', { class: 'btns' },
+        h('button', { class: 'btn', type: 'button', onclick: () => { this.save = { version: 2, mode: 'class', cur: 0, groups: [this.fresh('全班')] }; this.play(); } }, '开始 ▶'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => UI.closeCard() }, '取消')));
   },
 
   // ---------- 多组轮流 ----------
@@ -90,6 +105,7 @@ const Game = {
   // ---------- 主流程 ----------
   async play() {
     const run = ++this.run;
+    Classroom.set(this.save.mode === 'class');
     UI.closeCard(); UI.screen(); this.hideTalk();
     $('hud').classList.remove('hidden');
     while (run === this.run) {
@@ -167,28 +183,40 @@ const Game = {
     this.hideTalk(); Sound.stopVoice();
     const order = list.map((_, i) => i).sort(() => Math.random() - 0.5);
     return new Promise(resolve => {
-      UI.screen(h('section', { class: 'choose' }, h('h2', {}, '你会怎么做？', h('small', {}, '没有对错，只影响你的结局')),
-        order.map(i => h('button', { class: 'opt', type: 'button', onclick: () => { UI.screen(); resolve(list[i]); } }, list[i].t))));
+      const pick = n => { UI.screen(); resolve(list[order[n]]); };
+      const vote = Classroom.on && Classroom.ballot(order.length, pick);
+      UI.screen(h('section', { class: 'choose' }, h('h2', {}, Classroom.on ? '全班会怎么做？' : '你会怎么做？', h('small', {}, '没有对错，只影响结局')),
+        Classroom.bar('老师念选项，全班举手。填票数，或直接点最多人选的一项。', 30),
+        order.map((i, n) => {
+          const b = h('button', { class: 'opt', type: 'button', onclick: () => pick(n) }, vote && h('i', { class: 'num' }, Classroom.letter(n)), list[i].t);
+          return vote ? h('div', { class: 'poll' }, b, vote.inputs[n]) : b;
+        }), vote && vote.button));
     });
   },
 
   pickRole() {
     this.hideTalk();
     return new Promise(resolve => {
-      UI.screen(h('section', { class: 'roles' }, h('h2', {}, '你是第三等级的哪一个人？'),
-        h('div', {}, Object.entries(story.roles).map(([k, r]) => h('button', { class: 'role', type: 'button', onclick: () => { UI.screen(); resolve(k); } },
-          h('img', { src: r.img, alt: r.name }), h('b', {}, r.name), h('span', {}, r.desc))))));
+      const roles = Object.entries(story.roles), pick = n => { UI.screen(); resolve(roles[n][0]); };
+      const vote = Classroom.on && Classroom.ballot(roles.length, pick);
+      UI.screen(h('section', { class: 'roles' }, h('h2', {}, Classroom.on ? '全班要当第三等级的哪一个人？' : '你是第三等级的哪一个人？'),
+        Classroom.bar('老师介绍三个人，全班举手。填票数，或直接点最多人选的一位。'),
+        h('div', {}, roles.map(([k, r], n) => {
+          const b = h('button', { class: 'role', type: 'button', onclick: () => pick(n) }, h('img', { src: r.img, alt: r.name }), h('b', {}, r.name), h('span', {}, r.desc));
+          return vote ? h('div', { class: 'seat' }, b, vote.inputs[n]) : b;
+        })), vote && vote.button));
     });
   },
 
   // ---------- 结局：先看画面，再看报告 ----------
   ending() {
     this.run++;
+    Classroom.set(this.save.mode === 'class');
     const r = Scoring.computeReport(this.g, story), e = story.endings[r.endingKey];
     UI.closeCard(); this.hideTalk(); $('hud').classList.add('hidden');
     UI.bg(e.bg); Sound.bgm(e.bgm); Sound.say('ending_' + r.endingKey);
-    UI.screen(h('section', { class: 'finale' }, h('small', {}, '你的结局'), h('h2', {}, e.name), h('p', {}, e.text), h('blockquote', {}, e.line),
-      h('button', { class: 'btn', type: 'button', onclick: () => this.report() }, '看我的历史报告 ▶')));
+    UI.screen(h('section', { class: 'finale' }, h('small', {}, Classroom.on ? '全班的结局' : '你的结局'), h('h2', {}, e.name), h('p', {}, e.text), h('blockquote', {}, e.line),
+      h('button', { class: 'btn', type: 'button', onclick: () => this.report() }, Classroom.on ? '看全班的历史报告 ▶' : '看我的历史报告 ▶')));
   },
 
   report() {
@@ -206,6 +234,7 @@ const Game = {
         h('ul', { class: 'rows' }, r.rows.map(x => h('li', {}, h('span', {}, x.label), h('span', {}, '★'.repeat(x.stars) + '☆'.repeat(3 - x.stars))))),
         h('p', { class: 'src' }, `与国王对话：说到 ${covered.length} 个重点（不计分）`),
         h('h3', {}, '✍️ 想一想，写下来'),
+        Classroom.bar('先让同学两人讨论，再抽问；最后才打开「思考方向」。', 60),
         h('ol', { class: 'think' }, story.review.map(q => h('li', {}, q.q, h('details', {}, h('summary', {}, '看思考方向'), h('p', {}, q.dir), h('p', {}, `参考例子：${q.eg}`))))),
         h('div', { class: 'btns' },
           this.save.mode === 'groups' ? h('button', { class: 'btn', type: 'button', onclick: () => this.groups() }, '换下一组') : h('button', { class: 'btn', type: 'button', onclick: () => this.home() }, '回主页'),

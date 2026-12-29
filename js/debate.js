@@ -19,6 +19,7 @@ const Debate = {
       UI.card(
         h('h2', {}, '👑 你有三次机会说服国王', h('small', {}, '模拟情节 · 不计分')),
         h('p', { class: 'lead' }, '路易十六只听有道理的话。先想好：你要替第三等级说什么？'),
+        Classroom.bar('全班先讨论，再选三位同学，每人对国王说一次。', 60),
         h('div', { class: 'topics' }, King.TOPICS.map(t => h('div', {}, h('b', {}, t.name), h('span', {}, t.ask)))),
         h('ul', { class: 'rules' },
           h('li', {}, '每次说一个要求，再加一个理由。说错不扣分，不懂可以按「💡 提示」。'),
@@ -52,7 +53,7 @@ const Debate = {
       const LABEL = { anger: '民怒', revolution: '革命', royal: '王权' };
       const drawStatus = () => {
         moodTag.textContent = King.MOODS[mood];
-        count.textContent = ended ? '觐见结束' : `第 ${round} / ${King.ROUNDS} 次发言`;
+        count.textContent = ended ? '觐见结束' : `第 ${round} / ${King.ROUNDS} ${Classroom.on ? '位同学' : '次'}发言`;
         bars.replaceChildren(h('small', {}, '模拟数值'), ...Object.keys(LABEL).map(k => h('div', { class: 'bar ' + k, title: `${LABEL[k]} ${m[k]}` }, h('span', {}, LABEL[k]), h('i', {}, h('em', { style: `width:${m[k]}%` })))));
         badges.replaceChildren(h('small', {}, '你说到的重点：'), ...King.TOPICS.map(t => h('span', { class: covered.includes(t.id) ? 'on' : '' }, (covered.includes(t.id) ? '✔ ' : '') + t.name)));
       };
@@ -72,7 +73,7 @@ const Debate = {
         const check = King.checkMessage(raw);
         if (!check.ok) { UI.toast(check.tip); return; }
         busy = true;
-        bubble(`你（${roleName}）`, check.text, 'me');
+        bubble(Classroom.on ? `第${round}位同学（${roleName}）` : `你（${roleName}）`, check.text, 'me');
         foot.replaceChildren(h('p', { class: 'wait' }, '国王正在思考……'));
         const r = await King.respond({ role: roleKey, message: check.text, history, covered, round, mood, meters: m }, { offline });
         if (r.source === 'script') { usedScript = true; if (!offline) UI.toast('AI 没有回应，这次由预设台词代替。'); }
@@ -101,10 +102,12 @@ const Debate = {
         foot.replaceChildren(h('button', { class: 'btn', type: 'button', onclick: () => { Sound.stopVoice(); UI.screen(); resolve(log); } }, '退下，看看这次觐见的结果 ▶'));
       };
 
+      const coach = () => Classroom.bar(round > 1 || log.turns.length ? `问全班：国王说得有道理吗？可以怎样反驳？再请第${round}位同学发言。` : '请第1位同学说一个要求和一个理由，老师代为输入。', 30);
+
       const drawInput = () => {
         if (cards) {
           const left = King.TOPICS.filter(t => !covered.includes(t.id));
-          foot.replaceChildren(h('p', {}, '选一张句子卡，对国王说：'), h('div', { class: 'cards' }, left.map(t => h('button', { class: 'opt small', type: 'button', onclick: () => send(t.example) }, h('b', {}, t.name), t.example))));
+          foot.replaceChildren(...[coach()].filter(Boolean), h('p', {}, '选一张句子卡，对国王说：'), h('div', { class: 'cards' }, left.map(t => h('button', { class: 'opt small', type: 'button', onclick: () => send(t.example) }, h('b', {}, t.name), t.example))));
           return;
         }
         const box = h('textarea', { maxLength: King.MAX_LEN, rows: 2, placeholder: '陛下，……（一个要求 + 一个理由）', 'aria-label': '对国王说的话' });
@@ -117,7 +120,7 @@ const Debate = {
             h('button', { type: 'button', class: 'link', onclick: () => { box.value = t.starter; box.dispatchEvent(new Event('input')); box.focus(); } }, '用这个开头'),
             h('button', { type: 'button', class: 'link', onclick: () => more.classList.toggle('hidden') }, '看例句'), more);
         }));
-        foot.replaceChildren(tips, h('div', { class: 'line' }, box,
+        foot.replaceChildren(...[coach()].filter(Boolean), tips, h('div', { class: 'line' }, box,
           h('div', { class: 'side' }, h('button', { class: 'btn', type: 'button', onclick: () => send(box.value) }, '上奏'),
             h('button', { class: 'btn ghost', type: 'button', onclick: () => tips.classList.toggle('hidden') }, '💡 提示'), left)));
         box.focus({ preventScroll: true });

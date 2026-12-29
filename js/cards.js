@@ -29,6 +29,8 @@ const Cards = {
     if (task.type === 'order' && show.every((v, i) => v === task.answer[i])) show.reverse();
 
     let attempt = 1, sel = blank(), result = null;
+    const bar = Classroom.bar('先讨论，再举手或抽问，由老师点答案。', 60);
+    const mark = i => (Classroom.on ? h('i', { class: 'num' }, Classroom.letter(show.indexOf(i))) : null);
     const ready = () => (task.type === 'multi' ? sel.length > 0 : task.type === 'order' ? sel.length === o.length : Array.isArray(sel) && sel.every(v => v !== null));
 
     const answer = () => {
@@ -51,8 +53,8 @@ const Cards = {
       const opt = (label, on, fn, cls) => h('button', { type: 'button', class: `opt ${cls || ''} ${on ? 'sel' : ''}`, 'aria-pressed': String(!!on), onclick: fn }, label);
 
       const body = () => {
-        if (task.type === 'single') return show.map(i => opt(o[i], false, () => submit(i)));
-        if (task.type === 'multi') return show.map(i => opt(`${sel.includes(i) ? '☑' : '☐'} ${o[i]}`, sel.includes(i), () => { sel = sel.includes(i) ? sel.filter(x => x !== i) : [...sel, i]; render(); }));
+        if (task.type === 'single') return show.map(i => opt([mark(i), o[i]], false, () => submit(i)));
+        if (task.type === 'multi') return show.map(i => opt([mark(i), `${sel.includes(i) ? '☑' : '☐'} ${o[i]}`], sel.includes(i), () => { sel = sel.includes(i) ? sel.filter(x => x !== i) : [...sel, i]; render(); }));
         if (task.type === 'order') {
           return [show.map(i => { const p = sel.indexOf(i); return opt([h('i', { class: 'num' }, p >= 0 ? p + 1 : '·'), o[i]], p >= 0, () => { if (p < 0) { sel = [...sel, i]; render(); } }); }),
             h('button', { type: 'button', class: 'link', onclick: () => { sel = []; render(); } }, '↺ 重新点选')];
@@ -73,7 +75,7 @@ const Cards = {
             h('button', { class: 'btn', type: 'button', onclick: () => { UI.closeCard(); resolve(result); } }, '继续 ▶'));
           return;
         }
-        UI.card(head,
+        UI.card(head, bar,
           attempt === 2 && h('p', { class: 'hint' }, `💡 还不对。提示：${task.hint}`, h('br'), '再试一次，答对仍可得 ⭐⭐。'),
           h('div', { class: 'opts' }, body()),
           task.type !== 'single' && h('button', { class: 'btn', type: 'button', disabled: !ready(), onclick: () => submit(sel) }, '提交答案'));

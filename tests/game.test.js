@@ -158,6 +158,17 @@ test('Worker：来源限制、输入清理、限流、重试', async () => {
   assert.equal(res.status, 403);
 });
 
+test('全班投影：票数最多者胜；没人投或同票时要再表决', () => {
+  const { winner } = require('../js/classroom.js').Classroom;
+  assert.equal(winner(['12', '9', '3']), 0);
+  assert.equal(winner(['', '1', '']), 1);
+  assert.equal(winner(['12', '12', '8']), -1);
+  assert.equal(winner(['', '', '']), -1);
+  assert.equal(winner(['-5', 'x', '2.9']), 2);
+  const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(page.indexOf('js/classroom.js') > 0 && page.indexOf('js/classroom.js') < page.indexOf('js/cards.js'));
+});
+
 test('网页不写入未经处理的 HTML，也没有密钥', () => {
   for (const f of ['index.html', 'worker.js', ...fs.readdirSync(path.join(ROOT, 'js')).map(x => 'js/' + x)]) {
     const t = fs.readFileSync(path.join(ROOT, f), 'utf8');
