@@ -3,7 +3,7 @@
 法国大革命网页历史游戏，配合马来西亚华文独中教科书——初中历史第二册"法国大革命"（初二）。
 
 - 网址：https://chewyenhan.github.io/-/
-- 不连 AI 的版本（学生自己操作时用）：https://chewyenhan.github.io/-/?ai=off
+- 不连 AI 的版本（备用，国王由预设台词回应）：https://chewyenhan.github.io/-/?ai=off
 - 版本：v2.0.0（2026-12-29），修改记录见 [CHANGELOG.md](CHANGELOG.md)
 
 ![攻陷巴士底狱（教学示意图）](assets/bg/bastille.jpg)
