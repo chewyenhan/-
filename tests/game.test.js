@@ -158,6 +158,24 @@ test('Worker：来源限制、输入清理、限流、重试', async () => {
   assert.equal(res.status, 403);
 });
 
+test('愤怒／革命／王权：选择与说到的重点都会改变数值；觐见结果分四级', () => {
+  const g = { choices: ['A', 'A', 'B', 'C'].map(path => ({ path })), debate: null };
+  const before = S.metersNow(g, story.effects);
+  assert.deepEqual(before, S.metersFrom(['A', 'A', 'B', 'C'], story.effects));
+  g.debate = { covered: ['vote', 'bread'], at: 4 };
+  const after = S.metersNow(g, story.effects);
+  assert.deepEqual([after.revolution - before.revolution, after.royal - before.royal, after.anger - before.anger], [12, -16, -6]);
+  g.choices.push({ path: 'A' });
+  assert.equal(S.metersNow(g, story.effects).revolution, Math.min(100, after.revolution + 15));
+  assert.equal(new Set([0, 1, 2, 3].map(S.outcomeFrom)).size, 4);
+  assert.equal(S.outcomeFrom(5), S.outcomeFrom(3));
+  // 四种心情都能靠前四次选择得到
+  const P = ['A', 'B', 'C'], moods = new Set();
+  for (const a of P) for (const b of P) for (const c of P) for (const d of P) moods.add(S.moodFrom(S.metersFrom([a, b, c, d], story.effects)));
+  assert.deepEqual([...moods].sort(), ['angry', 'fear', 'proud', 'weary']);
+  S.PATHS.forEach(p => assert.ok(story.paths[p] && story.endings[p]));
+});
+
 test('全班投影：票数最多者胜；没人投或同票时要再表决', () => {
   const { winner } = require('../js/classroom.js').Classroom;
   assert.equal(winner(['12', '9', '3']), 0);

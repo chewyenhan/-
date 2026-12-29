@@ -48,7 +48,8 @@ const Game = {
       h('div', { class: 'help' },
         h('div', {}, h('h3', {}, '怎样玩'), h('ul', {},
           h('li', {}, '按「继续」或空格键看下一句。'),
-          h('li', {}, '选择没有对错，只决定你的结局。'),
+          h('li', {}, '选择没有对错。六次选择里，哪一类选得最多，就走向哪一种结局。'),
+          h('li', {}, '上方的愤怒、革命、王权会随选择变化，决定国王见你时的心情。'),
           h('li', {}, '⭐ 只来自8个课文任务：第一次答对得3星，看提示后答对得2星，看过讲解得1星。'),
           h('li', {}, '「🎭 模拟情节」是游戏设计的；「📜 历史档案」才是史实。'),
           h('li', {}, '进度自动存在这台设备。'))),
@@ -122,15 +123,18 @@ const Game = {
   async playScene(s, run) {
     const g = this.g, live = () => run === this.run;
     g.choices = g.choices.filter(c => c.scene !== s.id); // 重进同一幕时不重复计算
+    if (s.debate) g.debate = null;
     this.hud(s);
     UI.bg(s.bg); Sound.bgm(s.bgm);
     for (let i = 0; i < s.lines.length; i++) { await this.say(s.lines[i], `${s.id}_${i}`); if (!live()) return false; }
     if (s.debate) {
       this.hideTalk();
-      const meters = Scoring.metersFrom(g.choices.map(c => c.path), story.effects);
+      const meters = Scoring.metersNow(g, story.effects);
+      $('hud-meters').classList.add('hidden');
       const log = await Debate.run({ roleKey: g.role, roleName: story.roles[g.role].name, meters });
       if (!live()) return false;
-      g.debate = { covered: log.covered, offline: log.offline || log.usedScript };
+      g.debate = { covered: log.covered, offline: log.offline || log.usedScript, at: g.choices.length };
+      this.meters();
       UI.bg(s.bg);
       $('hud-sim').classList.add('hidden');
       await this.say({ s: 'narrator', t: '回到真实历史：国王的命令没有人听。你接下来要去哪里？' }, 'king_after');
@@ -139,7 +143,9 @@ const Game = {
     if (s.choices) {
       const c = await this.choose(s.choices);
       if (!live()) return false;
+      const before = Scoring.metersNow(g, story.effects);
       g.choices.push({ scene: s.id, path: c.p, text: c.t });
+      this.meters(before);
       await this.say({ s: 'narrator', t: c.after }, `${s.id}_after_${c.p}`);
       if (!live()) return false;
     }
@@ -162,6 +168,18 @@ const Game = {
     $('hud-stars').textContent = `⭐ ${r.stars}/${r.maxStars}`;
     $('hud-group').textContent = [this.g.name, this.g.role && story.roles[this.g.role].name].filter(Boolean).join(' · ');
     $('hud-sim').classList.toggle('hidden', !s.sim);
+    this.meters();
+  },
+
+  // 愤怒／革命／王权：选身份后一直显示；传入 before 时弹出这次选择的变化
+  meters(before) {
+    const EMO = { anger: '💢', revolution: '🔥', royal: '👑' }, N = Scoring.METER_NAMES, m = Scoring.metersNow(this.g, story.effects);
+    const box = $('hud-meters');
+    box.classList.toggle('hidden', !this.g.role);
+    box.replaceChildren(...Object.keys(N).map(k => h('span', { class: 'bar ' + k }, `${EMO[k]}${N[k]}`, h('i', {}, h('em', { style: `width:${m[k]}%` })), h('b', {}, m[k]))));
+    if (!before) return;
+    const diff = Object.keys(N).map(k => [k, m[k] - before[k]]).filter(x => x[1]).map(([k, d]) => `${EMO[k]}${N[k]} ${d > 0 ? '+' : '−'}${Math.abs(d)}`);
+    if (diff.length) UI.toast(`你的选择：${diff.join('　')}`);
   },
 
   hideTalk() { $('talk').classList.add('hidden'); this._next = null; },
@@ -227,12 +245,14 @@ const Game = {
       h('div', { class: 'end-l' },
         h('small', {}, [g.name, story.roles[g.role].name].filter(Boolean).join(' · ')),
         h('h2', {}, e.name),
+        h('details', { class: 'why' }, h('summary', {}, `为什么是这个结局？${Scoring.PATHS.map(p => `${story.paths[p]} ${g.choices.filter(c => c.path === p).length}次`).join('　')}`),
+          h('ul', {}, g.choices.map(c => h('li', {}, `${story.paths[c.path].split(' ')[0]} ${c.text}`))), h('p', {}, '选得最多的一类决定结局；次数相同，看最后选的是哪一类。换别的选择，就会走到另外两种结局。')),
         h('h3', {}, '🪞 真实历史里，像你这样的人'), h('p', {}, mirror),
         h('h3', {}, '⏳ 后来的法国'), h('ul', { class: 'after' }, story.after.map(([y, t]) => h('li', {}, h('b', {}, y), t)))),
       h('div', { class: 'end-r' },
         h('div', { class: 'score' }, `⭐ ${r.stars}`, h('span', {}, ` / ${r.maxStars}`)),
         h('ul', { class: 'rows' }, r.rows.map(x => h('li', {}, h('span', {}, x.label), h('span', {}, '★'.repeat(x.stars) + '☆'.repeat(3 - x.stars))))),
-        h('p', { class: 'src' }, `与国王对话：说到 ${covered.length} 个重点（不计分）`),
+        h('p', { class: 'src' }, `与国王对话：${Scoring.outcomeFrom(covered.length)}（说到 ${covered.length} 个重点，不计分）`),
         h('h3', {}, '✍️ 想一想，写下来'),
         Classroom.bar('先让同学两人讨论，再抽问；最后才打开「思考方向」。', 60),
         h('ol', { class: 'think' }, story.review.map(q => h('li', {}, q.q, h('details', {}, h('summary', {}, '看思考方向'), h('p', {}, q.dir), h('p', {}, `参考例子：${q.eg}`))))),

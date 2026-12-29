@@ -3,6 +3,9 @@
 const Scoring = (() => {
   const PATHS = ['A', 'B', 'C'];
   const START_METERS = { anger: 40, revolution: 30, royal: 80 };
+  const METER_NAMES = { anger: '愤怒', revolution: '革命', royal: '王权' };
+  const POINT_EFFECT = { anger: -3, revolution: 6, royal: -8 }; // 对国王每说到一个重点
+  const OUTCOMES = ['国王没听明白', '国王听见了，却不肯改', '国王动摇了', '国王无话可说'];
 
   const same = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]);
   const clamp = n => Math.max(0, Math.min(100, Math.round(n)));
@@ -40,6 +43,21 @@ const Scoring = (() => {
     return m;
   }
 
+  const applyPoints = (m, n) => { const r = { ...m }; Object.keys(r).forEach(k => { r[k] = clamp(r[k] + POINT_EFFECT[k] * n); }); return r; };
+
+  // 目前的三个数值：依次算入每次选择，以及对国王说到的重点
+  function metersNow(g, effects) {
+    const paths = ((g && g.choices) || []).map(c => c.path), d = g && g.debate;
+    if (!d || !Array.isArray(d.covered)) return metersFrom(paths, effects);
+    const at = Number.isInteger(d.at) ? d.at : paths.length;
+    let m = applyPoints(metersFrom(paths.slice(0, at), effects), d.covered.length);
+    paths.slice(at).forEach(p => { const e = effects[p]; if (e) Object.keys(m).forEach(k => { m[k] = clamp(m[k] + (e[k] || 0)); }); });
+    return m;
+  }
+
+  // 觐见结果：看说到几个重点；国王再怎样动摇，也不会改变历史
+  const outcomeFrom = n => OUTCOMES[Math.max(0, Math.min(OUTCOMES.length - 1, n))];
+
   function moodFrom(m) {
     if (m.revolution >= 80) return 'fear';
     if (m.royal >= 90) return 'proud';
@@ -60,6 +78,6 @@ const Scoring = (() => {
     };
   }
 
-  return { PATHS, START_METERS, clamp, checkAnswer, starsFor, decideEnding, metersFrom, moodFrom, computeReport };
+  return { PATHS, START_METERS, clamp, checkAnswer, starsFor, decideEnding, metersFrom, metersNow, applyPoints, outcomeFrom, METER_NAMES, moodFrom, computeReport };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Scoring;

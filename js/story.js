@@ -11,6 +11,9 @@ const storyData = {
     law: { name: '青年律师', img: 'assets/bg/role_law.jpg', desc: '读孟德斯鸠和卢梭，相信法律应该人人平等。', first: 'law_1' }
   },
 
+  // 三条路的名称，结局页用来说明为什么得到这个结局
+  paths: { A: '✊ 抗争', B: '📜 改制度', C: '🏠 保护家人' },
+
   // 选择对三个模拟数值的影响（只影响国王的态度，不计分）
   effects: {
     A: { anger: 12, revolution: 15, royal: -5 },

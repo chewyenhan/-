@@ -35,7 +35,7 @@ const Debate = {
   talk({ roleKey, roleName, meters, mode }) {
     const offline = mode !== 'ai', cards = mode === 'cards';
     return new Promise(resolve => {
-      const m = { ...meters };
+      let m = { ...meters };
       let mood = Scoring.moodFrom(m), round = 1, offCount = 0, busy = false, covered = [], history = [], usedScript = false, ended = false;
       const log = { offline, turns: [], covered: [], usedScript: false };
 
@@ -50,7 +50,7 @@ const Debate = {
         h('div', { class: 'king-top' }, h('div', {}, h('b', {}, '👑 路易十六'), moodTag), count, bars),
         chat, badges, foot));
 
-      const LABEL = { anger: '民怒', revolution: '革命', royal: '王权' };
+      const LABEL = Scoring.METER_NAMES;
       const drawStatus = () => {
         moodTag.textContent = King.MOODS[mood];
         count.textContent = ended ? '觐见结束' : `第 ${round} / ${King.ROUNDS} ${Classroom.on ? '位同学' : '次'}发言`;
@@ -81,7 +81,7 @@ const Debate = {
         if (r.offTopic) offCount++;
         const fresh = r.points.filter(p => !covered.includes(p));
         covered = [...covered, ...fresh];
-        if (fresh.length) { m.revolution = Scoring.clamp(m.revolution + 6 * fresh.length); m.royal = Scoring.clamp(m.royal - 8 * fresh.length); m.anger = Scoring.clamp(m.anger - 3); }
+        m = Scoring.applyPoints(m, fresh.length);
         if (r.mood !== mood) { mood = r.mood; UI.bg('king_' + mood, 'king'); }
         if (mood === 'angry') UI.shake();
         chat.append(h('p', { class: 'cue' }, King.STAGE[mood]));
@@ -139,13 +139,13 @@ const Debate = {
       const second = () => UI.card(
         h('h2', {}, '⚖️ 模拟与真实历史'),
         h('div', { class: 'split' },
-          h('div', { class: 'simu' }, h('h3', {}, '🎭 你的模拟觐见'), h('p', {}, `你对国王说了 ${log.turns.filter(t => !t.offTopic).length} 次有内容的话，说到 ${n} 个重点。`), h('p', {}, '这段对话是游戏设计的，历史上没有发生。')),
+          h('div', { class: 'simu' }, h('h3', {}, '🎭 你的模拟觐见'), h('p', {}, `你对国王说了 ${log.turns.filter(t => !t.offTopic).length} 次有内容的话，说到 ${n} 个重点。`), h('p', {}, '这段对话是游戏设计的，历史上没有发生。所以不管你说得多好，国王都不会答应。')),
           h('div', { class: 'real' }, h('h3', {}, '📜 真实历史'), h('ol', {}, this.REAL.map(t => h('li', {}, t))))),
         h('p', { class: 'hint' }, '记住：巴士底狱不是因为「你谈判失败」才被攻陷，而是因为国王与贵族企图用武力镇压国民议会。'),
         h('button', { class: 'btn', type: 'button', onclick: () => { UI.closeCard(); resolve(); } }, '回到1789年 ▶'));
       UI.card(
-        h('h2', {}, '🗣️ 你的觐见小结', h('small', {}, '不计分')),
-        h('p', { class: 'lead' }, n >= 3 ? `你说到了 ${n} 个重点，国王几乎无话可说！` : n > 0 ? `你说到了 ${n} 个重点。看看还可以补充什么。` : '这次还没说到重点。看看下面的参考说法。'),
+        h('h2', {}, `🗣️ 觐见结果：${Scoring.outcomeFrom(n)}`, h('small', {}, '模拟情节 · 不计分')),
+        h('p', { class: 'lead' }, n > 0 ? `五个重点里，你说到了 ${n} 个。${n < 5 ? '看看还可以补充什么。' : '全都说到了！'}` : '这次还没说到重点。看看下面的参考说法。'),
         h('div', { class: 'review' }, King.TOPICS.map(t => h('div', { class: log.covered.includes(t.id) ? 'on' : '' }, h('b', {}, `${log.covered.includes(t.id) ? '✔' : '○'} ${t.name}`), h('span', {}, `参考说法：${t.example}`)))),
         h('button', { class: 'btn', type: 'button', onclick: second }, '真实历史是怎样的？ ▶'));
     });
