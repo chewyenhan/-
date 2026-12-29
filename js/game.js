@@ -1,5 +1,5 @@
 // 流程控制：主页 → 剧情 → 选择／任务／对话 → 结局；进度存在本机浏览器
-const VERSION = 'v2.0.0';
+const VERSION = 'v2.1.0';
 const SAVE_KEY = 'paris1789_v2';
 const story = storyData;
 const sceneOf = id => story.scenes.find(s => s.id === id);
@@ -50,7 +50,7 @@ const Game = {
           h('li', {}, '按「继续」或空格键看下一句。'),
           h('li', {}, '选择没有对错。六次选择里，哪一类选得最多，就走向哪一种结局。'),
           h('li', {}, '上方的愤怒、革命、王权会随选择变化，决定国王见你时的心情。'),
-          h('li', {}, '⭐ 只来自8个课文任务：第一次答对得3星，看提示后答对得2星，看过讲解得1星。'),
+          h('li', {}, '⭐ 只来自8个课文任务：第一次答对得3星，看提示后答对得2星，两次都错得0星，看过答案就继续。'),
           h('li', {}, '「🎭 模拟情节」是游戏设计的；「📜 历史档案」才是史实。'),
           h('li', {}, '进度自动存在这台设备。'))),
         h('div', {}, h('h3', {}, '三种用法'), h('ul', {},
@@ -251,7 +251,8 @@ const Game = {
         h('h3', {}, '⏳ 后来的法国'), h('ul', { class: 'after' }, story.after.map(([y, t]) => h('li', {}, h('b', {}, y), t)))),
       h('div', { class: 'end-r' },
         h('div', { class: 'score' }, `⭐ ${r.stars}`, h('span', {}, ` / ${r.maxStars}`)),
-        h('ul', { class: 'rows' }, r.rows.map(x => h('li', {}, h('span', {}, x.label), h('span', {}, '★'.repeat(x.stars) + '☆'.repeat(3 - x.stars))))),
+        h('p', { class: 'first' }, `第一次就答对 ${r.firstTry} 题　看提示后答对 ${r.second} 题　没答对 ${r.missed} 题`),
+        h('ul', { class: 'rows' }, r.rows.map(x => h('li', { class: 'r' + x.attempt }, h('span', {}, x.label), h('em', {}, x.result), h('span', {}, '★'.repeat(x.stars) + '☆'.repeat(3 - x.stars))))),
         h('p', { class: 'src' }, `与国王对话：${Scoring.outcomeFrom(covered.length)}（说到 ${covered.length} 个重点，不计分）`),
         h('h3', {}, '✍️ 想一想，写下来'),
         Classroom.bar('先让同学两人讨论，再抽问；最后才打开「思考方向」。', 60),
@@ -271,8 +272,10 @@ $('btn-help').addEventListener('click', () => { if ($('overlay').classList.conta
 $('btn-menu').addEventListener('click', () => { if (Game.save.mode === 'groups') Game.groups(); else Game.home(); });
 $('btn-voice').addEventListener('click', () => { const on = Sound.toggleVoice(); $('btn-voice').classList.toggle('off', !on); UI.toast(on ? '语音已打开' : '语音已关闭'); });
 $('btn-voice').classList.toggle('off', !Sound.voiceOn);
-$('vol-range').value = Math.round(Sound.volume * 100);
-$('vol-range').addEventListener('input', e => Sound.setVolume(e.target.value / 100));
+const showMusic = () => { $('btn-music').classList.toggle('off', !Sound.musicOn); $('vol-range').value = Sound.musicOn ? Math.round(Sound.volume * 100) : 0; };
+$('btn-music').addEventListener('click', () => { UI.toast(Sound.toggleMusic() ? '音乐已打开' : '音乐已关闭'); showMusic(); });
+$('vol-range').addEventListener('input', e => { Sound.setVolume(e.target.value / 100); $('btn-music').classList.toggle('off', !Sound.musicOn); });
+showMusic();
 // 浏览器规定要先点一下页面才能放音乐
-document.addEventListener('pointerdown', () => { const s = Game.save && !$('hud').classList.contains('hidden') && sceneOf(Game.g.scene); Sound.bgm(s ? s.bgm : 'court'); }, { once: true });
+['pointerdown', 'pointerup', 'keydown'].forEach(t => document.addEventListener(t, () => Sound.resume()));
 Game.home();

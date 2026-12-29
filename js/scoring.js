@@ -21,8 +21,9 @@ const Scoring = (() => {
     return ['order', 'match', 'judge'].includes(task.type) && same(response, task.answer);
   }
 
-  // 第一次答对 3 星；看提示后答对 2 星；两次都错看讲解，得 1 星
-  const starsFor = attempt => (attempt === 1 ? 3 : attempt === 2 ? 2 : 1);
+  // 第一次答对 3 星；看提示后答对 2 星；两次都错（或不重做）看答案后继续，0 星
+  const starsFor = attempt => (attempt === 1 ? 3 : attempt === 2 ? 2 : 0);
+  const RESULTS = { 1: '第一次就对', 2: '看提示后对', 3: '没答对' };
 
   // 选得最多的一条路决定结局；同分看最近一次选了谁
   function decideEnding(paths) {
@@ -67,11 +68,15 @@ const Scoring = (() => {
 
   function computeReport(state, story) {
     const results = (state && state.tasks) || {};
-    const rows = story.scenes.filter(s => s.task).map(s => ({
-      id: s.task.id, label: s.task.label, stars: results[s.task.id] ? Number(results[s.task.id].stars) || 0 : 0
-    }));
+    const rows = story.scenes.filter(s => s.task).map(s => {
+      const attempt = results[s.task.id] ? Number(results[s.task.id].attempt) || 3 : 0; // 0＝还没做
+      return { id: s.task.id, label: s.task.label, attempt, stars: attempt ? starsFor(attempt) : 0, result: RESULTS[attempt] || '还没做' };
+    });
     return {
       rows,
+      firstTry: rows.filter(r => r.attempt === 1).length,
+      second: rows.filter(r => r.attempt === 2).length,
+      missed: rows.filter(r => r.attempt === 3).length,
       stars: rows.reduce((n, r) => n + r.stars, 0),
       maxStars: rows.length * 3,
       endingKey: decideEnding(((state && state.choices) || []).map(c => c.path))

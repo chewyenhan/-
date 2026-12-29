@@ -55,13 +55,24 @@ test('任务答案合法，标准答案得分，错误答案不得分', () => {
   }
 });
 
-test('星星 3/2/1，满分 24；选择不影响星星', () => {
-  assert.deepEqual([1, 2, 3].map(S.starsFor), [3, 2, 1]);
-  const tasks = Object.fromEntries(['T0', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'].map(k => [k, { stars: 3 }]));
+test('星星 3/2/0，满分 24；选择不影响星星', () => {
+  assert.deepEqual([1, 2, 3].map(S.starsFor), [3, 2, 0]);
+  const tasks = Object.fromEntries(['T0', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'].map(k => [k, { stars: 3, attempt: 1 }]));
   for (const p of ['A', 'B', 'C']) {
     const r = S.computeReport({ tasks, choices: Array(6).fill({ path: p }) }, story);
     assert.equal(r.stars, 24); assert.equal(r.maxStars, 24); assert.equal(r.endingKey, p);
   }
+});
+
+test('成绩单分得出谁第一次就会：全错 0 分、全靠提示 16 分、混合照实算', () => {
+  const ids = ['T0', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const rep = a => S.computeReport({ tasks: Object.fromEntries(ids.map((k, i) => [k, { attempt: a[i] }])), choices: [] }, story);
+  const all = n => rep(Array(8).fill(n));
+  assert.deepEqual([all(1).stars, all(2).stars, all(3).stars], [24, 16, 0]);
+  const m = rep([1, 1, 1, 2, 2, 3, 3, 3]);
+  assert.deepEqual([m.stars, m.firstTry, m.second, m.missed], [13, 3, 2, 3]);
+  assert.deepEqual(m.rows.map(r => r.result).slice(2, 6), ['第一次就对', '看提示后对', '看提示后对', '没答对']);
+  assert.equal(S.computeReport({ tasks: {}, choices: [] }, story).rows[0].result, '还没做');
 });
 
 test('结局：多者胜，同分看最近一次；三身份 × 三结局都有真实历史对照', () => {

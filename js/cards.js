@@ -21,6 +21,7 @@ const Cards = {
 
   runTask(task) {
     const NAMES = { single: '单选', multi: '多选', order: '排序', match: '配对', judge: '史实还是误解？' };
+    const give = () => { result = { correct: false, stars: Scoring.starsFor(3), attempt: 3 }; };
     const o = task.options;
     const blank = () => (task.type === 'single' ? null : task.type === 'match' ? task.left.map(() => null) : task.type === 'judge' ? o.map(() => null) : []);
     // 选项次序每次打乱，避免正确答案总在同一个位置
@@ -47,7 +48,7 @@ const Cards = {
         const ok = Scoring.checkAnswer(task, response);
         if (ok) result = { correct: true, stars: Scoring.starsFor(attempt), attempt };
         else if (attempt === 1) { attempt = 2; sel = blank(); }
-        else result = { correct: false, stars: Scoring.starsFor(3), attempt: 3 };
+        else give();
         render(true);
       };
       const opt = (label, on, fn, cls) => h('button', { type: 'button', class: `opt ${cls || ''} ${on ? 'sel' : ''}`, 'aria-pressed': String(!!on), onclick: fn }, label);
@@ -66,19 +67,21 @@ const Cards = {
 
       const render = top => {
         const y = $('card').scrollTop;
-        const head = [h('h2', {}, `⭐ 课文任务 · ${task.label}`, h('small', {}, NAMES[task.type])), h('p', { class: 'lead' }, task.prompt)];
+        const head = [h('h2', {}, `⭐ 课文任务 · ${task.label}`, h('small', {}, `${NAMES[task.type]} · ${attempt === 1 ? '第一次作答' : result ? '已作答' : '最后一次机会'}`)), h('p', { class: 'lead' }, task.prompt)];
         if (result) {
           UI.card(head,
-            h('p', { class: result.correct ? 'ok' : 'no' }, result.correct ? `✅ 答对了！获得 ${'⭐'.repeat(result.stars)}` : `看一看正确答案，记住它（获得 ${'⭐'.repeat(result.stars)}）`),
+            h('p', { class: result.correct ? 'ok' : 'no' }, result.correct ? `✅ 答对了！获得 ${'⭐'.repeat(result.stars)}` : '❌ 这一题没答对，0 星。看一看正确答案，记住它。'),
             h('div', { class: 'answer' }, h('b', {}, '正确答案'), answer()),
             h('div', { class: 'row' }, h('b', {}, '🔎 说明'), h('span', {}, task.explain)),
             h('button', { class: 'btn', type: 'button', onclick: () => { UI.closeCard(); resolve(result); } }, '继续 ▶'));
           return;
         }
         UI.card(head, bar,
-          attempt === 2 && h('p', { class: 'hint' }, `💡 还不对。提示：${task.hint}`, h('br'), '再试一次，答对仍可得 ⭐⭐。'),
+          attempt === 2 && h('p', { class: 'hint' }, `💡 还不对。提示：${task.hint}`, h('br'), '还有一次机会，答对得 ⭐⭐。再错就看答案，然后继续故事。'),
           h('div', { class: 'opts' }, body()),
-          task.type !== 'single' && h('button', { class: 'btn', type: 'button', disabled: !ready(), onclick: () => submit(sel) }, '提交答案'));
+          h('div', { class: 'btns' },
+            task.type !== 'single' && h('button', { class: 'btn', type: 'button', disabled: !ready(), onclick: () => submit(sel) }, '提交答案'),
+            attempt === 2 && h('button', { class: 'btn ghost', type: 'button', onclick: () => { give(); render(true); } }, '不重做，直接看答案（0 星）')));
         if (!top) $('card').scrollTop = y;
       };
       render(true);

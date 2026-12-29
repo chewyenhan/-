@@ -1,7 +1,8 @@
 // 配乐（随剧情淡入淡出）、旁白与对白（预先生成的语音）
 const Sound = (() => {
-  const KEY = 'paris1789_sound';
-  const pref = Object.assign({ volume: 0.35, voice: true }, read());
+  const KEY = 'paris1789_sound2';
+  const DEFAULT = 0.6, DUCK = 0.45; // 配乐默认音量；说话时压低到几成
+  const pref = Object.assign({ volume: DEFAULT, voice: true, music: true }, read());
   let track = null, current = null, voice = null, token = 0;
 
   function read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
@@ -20,16 +21,24 @@ const Sound = (() => {
   function bgm(name) {
     if (!name || name === current) return;
     current = name;
-    const old = track;
+    start();
+  }
+
+  function start() {
+    const name = current, old = track;
     if (old) fade(old, 0, 1200, () => { old.pause(); old.src = ''; });
     const el = track = new Audio(`assets/bgm/${name}.mp3`);
     el.loop = true;
     el.volume = 0;
-    el.play().then(() => { if (el === track) fade(el, level(), 1500); }).catch(() => { if (el === track) current = null; });
+    el.play().then(() => { if (el === track) fade(el, level(), 1500); }).catch(() => {});
   }
 
+  // 浏览器在玩家点画面以前不准放音乐；每次点画面都检查，没在播就补播
+  function resume() { if (current && track && track.paused) start(); }
+
   // 说话时压低配乐，听得清楚
-  const level = () => pref.volume * (voice && !voice.paused && !voice.ended ? 0.45 : 1);
+  const speaking = () => (voice && !voice.paused && !voice.ended) || ('speechSynthesis' in window && speechSynthesis.speaking);
+  const level = () => (pref.music ? pref.volume * (speaking() ? DUCK : 1) : 0);
   function duck() { if (track) fade(track, level(), 300); }
 
   function stopVoice() {
@@ -56,15 +65,20 @@ const Sound = (() => {
     u.lang = 'zh-CN'; u.rate = 0.95; u.pitch = 0.7;
     const v = speechSynthesis.getVoices().filter(x => /^zh[-_]?(CN|Hans)?/i.test(x.lang));
     u.voice = v.find(x => /Yunyang|Yunjian|Yunxi|Kangkang/i.test(x.name)) || v[0] || null;
-    if (track) fade(track, pref.volume * 0.45, 300);
-    u.onend = () => { if (mine === token && track) fade(track, pref.volume, 300); };
+    u.onend = () => { if (mine === token) duck(); };
     speechSynthesis.speak(u);
+    if (track && pref.music) fade(track, pref.volume * DUCK, 300);
   }
 
   return {
-    bgm, say, speak, stopVoice,
-    get volume() { return pref.volume; }, get voiceOn() { return pref.voice; },
-    setVolume(v) { pref.volume = Math.max(0, Math.min(1, v)); save(); if (track) { clearInterval(track._fade); track.volume = level(); } },
+    bgm, say, speak, stopVoice, resume,
+    get volume() { return pref.volume; }, get voiceOn() { return pref.voice; }, get musicOn() { return pref.music && pref.volume > 0; },
+    setVolume(v) { pref.volume = Math.max(0, Math.min(1, v)); pref.music = pref.volume > 0; save(); if (track) { clearInterval(track._fade); track.volume = level(); } },
+    toggleMusic() {
+      pref.music = !(pref.music && pref.volume > 0);
+      if (pref.music && !pref.volume) pref.volume = DEFAULT;
+      save(); duck(); return pref.music;
+    },
     toggleVoice() { pref.voice = !pref.voice; save(); if (!pref.voice) stopVoice(); return pref.voice; }
   };
 })();

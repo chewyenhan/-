@@ -30,9 +30,9 @@ small { font-weight: 500; }
 #hud-sim { background: var(--red); padding: 3px 14px; border-radius: 99px; font-weight: 700; text-shadow: none; }
 #hud-right { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: .95rem; }
 #hud-stars { font-size: 1.2rem; font-weight: 700; color: #f7cf5f; white-space: nowrap; }
-#hud button, #vol { background: rgba(20, 15, 11, .75); border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; text-shadow: none; }
+#hud button { background: rgba(20, 15, 11, .75); border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; text-shadow: none; }
 #hud button:hover { border-color: var(--gold2); }
-#btn-voice.off { opacity: .45; text-decoration: line-through; }
+#btn-voice.off, #btn-music.off { opacity: .45; text-decoration: line-through; }
 #vol { display: flex; align-items: center; gap: 6px; }
 #vol input { width: 84px; accent-color: var(--gold); }
 
@@ -197,6 +197,9 @@ summary { cursor: pointer; color: var(--gold); }
 .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
 .rows li { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(217, 181, 102, .22); padding: 3px 0; font-size: 1rem; }
 .rows li span:last-child { color: #f7cf5f; letter-spacing: 2px; }
+.rows li em { margin-left: auto; padding: 0 10px; font-style: normal; font-size: .86rem; color: var(--dim); }
+.rows li.r1 em { color: var(--ok); } .rows li.r3 em { color: var(--no); }
+.first { text-align: center; margin: 0 0 6px; font-size: 1rem; }
 .think { padding-left: 1.3em; line-height: 1.6; }
 #toast { position: fixed; top: 6.4rem; left: 50%; transform: translateX(-50%); z-index: 20; background: var(--gold); color: var(--ink); font-weight: 700; padding: 8px 22px; border-radius: 99px; }
 
@@ -219,6 +222,7 @@ summary { cursor: pointer; color: var(--gold); }
   .proj #card { width: min(52rem, 95vw); }
   .proj #card { padding: 10px 28px 14px; }
   .proj #card .opt { margin: 4px 0; padding: 6px 14px; line-height: 1.3; }
+  .proj #card .btns { margin-top: 6px; }
   .proj #card .hint { margin: 5px 0; padding: 5px 14px; line-height: 1.4; }
   .proj .king { width: min(46rem, 64vw); }
   .proj .finale p { max-width: 50rem; }
@@ -227,7 +231,7 @@ summary { cursor: pointer; color: var(--gold); }
 @media (max-width: 900px) {
   html { font-size: 16px; }
   #hud { padding: 8px 10px; gap: 8px; flex-wrap: wrap; }
-  #hud-group, #vol { display: none; }
+  #hud-group, #vol-range { display: none; }
   #hud-right { gap: 6px; }
   #hud button { padding: 4px 9px; }
   #talk { padding: 18px 18px 52px; bottom: 10px; }
